@@ -124,3 +124,15 @@ func TestErrorHandler_InternalKErrorHidesCause(t *testing.T) {
 		t.Fatalf("got %d %v", code, body)
 	}
 }
+
+// fasthttp reports unparsable requests with the raw request quoted in the
+// message, Authorization header included.
+func TestErrorHandler_MalformedRequestIsNotReflected(t *testing.T) {
+	app := appWith("GET", "/raw", func(c *httpx.Ctx) error {
+		return fiber.NewError(400, `error when reading request headers: unsupported HTTP version in "GET / HTTP/1.1\r\nAuthorization: Bearer top-secret\r\n"`)
+	})
+	code, body := doJSON(t, app, "GET", "/raw", "")
+	if code != 400 || body["message"] != "Bad Request" {
+		t.Fatalf("got %d %v", code, body)
+	}
+}

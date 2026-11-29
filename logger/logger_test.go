@@ -324,3 +324,13 @@ func TestJSONLogFormat(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorNoExit_WritesAndReturns(t *testing.T) {
+	var buf bytes.Buffer
+	l := NewLogger(false).WithWriter(&buf)
+	l.ErrorNoExit("request failed: %s", "boom")
+	out := buf.String()
+	if !strings.Contains(out, "[ERROR]") || !strings.Contains(out, "request failed: boom") {
+		t.Fatalf("unexpected output %q", out)
+	}
+}

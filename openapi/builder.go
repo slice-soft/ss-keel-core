@@ -197,6 +197,7 @@ func registerStandardSchemas(schemas map[string]any) {
 		"type": "object",
 		"properties": map[string]any{
 			"status_code": map[string]any{"type": "integer"},
+			"code":        map[string]any{"type": "string"},
 			"message":     map[string]any{"type": "string"},
 			"errors": map[string]any{
 				"type":  "array",

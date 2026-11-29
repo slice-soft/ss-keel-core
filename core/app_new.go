@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -67,13 +68,12 @@ func (a *App) errorHandler() fiber.ErrorHandler {
 
 		var ke *KError
 		if errors.As(err, &ke) {
-			// Error() includes the cause, which the response leaves out.
-			// (logger.Error is not used here: it terminates the process.)
-			logged := ke.Message
 			if ke.StatusCode >= fiber.StatusInternalServerError {
-				logged = ke.Error()
+				// Error() includes the cause, which the response leaves out.
+				a.logger.ErrorNoExit("HTTP Error [%d]: %s", ke.StatusCode, ke.Error())
+			} else {
+				a.logger.Warn("HTTP Error [%d]: %s", ke.StatusCode, ke.Message)
 			}
-			a.logger.Warn("HTTP Error [%d]: %s", ke.StatusCode, logged)
 			return c.Status(ke.StatusCode).JSON(fiber.Map{
 				"status_code": ke.StatusCode,
 				"code":        ke.Code,
@@ -88,11 +88,21 @@ func (a *App) errorHandler() fiber.ErrorHandler {
 			code = fe.Code
 			message = fe.Message
 		}
-		a.logger.Warn("HTTP Error [%d]: %s", code, err.Error())
-		if code >= fiber.StatusInternalServerError && fe == nil {
-			// A plain error can carry SQL, file paths or upstream responses:
-			// it is logged above, but not sent to the client.
+		switch {
+		case fe != nil && isMalformedRequest(fe.Message):
+			// fasthttp quotes the raw request, headers and cookies included,
+			// in this message: neither the client nor the log gets it.
 			message = utils.StatusMessage(code)
+			a.logger.Warn("HTTP Error [%d]: malformed request from %s", code, c.IP())
+		case code >= fiber.StatusInternalServerError:
+			// A plain error can carry SQL, file paths or upstream responses:
+			// it is logged, but not sent to the client.
+			a.logger.ErrorNoExit("HTTP Error [%d]: %s", code, err.Error())
+			if fe == nil {
+				message = utils.StatusMessage(code)
+			}
+		default:
+			a.logger.Warn("HTTP Error [%d]: %s", code, message)
 		}
 		return c.Status(code).JSON(fiber.Map{
 			"status_code": code,
@@ -109,4 +119,12 @@ func (a *App) translatorMiddleware() fiber.Handler {
 		}
 		return c.Next()
 	}
+}
+
+// isMalformedRequest matches the errors fasthttp raises before routing, when
+// the request line or headers cannot be parsed.
+func isMalformedRequest(message string) bool {
+	return strings.HasPrefix(message, "error when reading request headers") ||
+		strings.HasPrefix(message, "error when reading request body") ||
+		strings.HasPrefix(message, "cannot parse")
 }
