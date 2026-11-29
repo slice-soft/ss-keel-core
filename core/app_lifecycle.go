@@ -33,6 +33,16 @@ func (a *App) Listen() error {
 func (a *App) resolveListenPort() error {
 	const maxPortChecks = 100
 
+	// In production the port is assigned by the platform (PORT): listening on
+	// another one would leave the service unreachable behind its proxy and
+	// health check. Fail instead, so the restart policy and logs show why.
+	if a.config.isProduction() {
+		if _, err := firstAvailablePort(a.config.Port, 1); err != nil {
+			return fmt.Errorf("port %d is already in use: %w", a.config.Port, err)
+		}
+		return nil
+	}
+
 	selected, err := firstAvailablePort(a.config.Port, maxPortChecks)
 	if err != nil {
 		return err

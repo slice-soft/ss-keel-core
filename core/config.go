@@ -6,6 +6,26 @@ type KConfig struct {
 	ServiceName   string `keel:"app.name,required"`
 	Env           string `keel:"app.env,required"`
 	Docs          DocsConfig
+	CORS          CORSConfig
+}
+
+// CORSConfig configures the CORS middleware every App mounts. The zero value
+// allows any origin without credentials.
+type CORSConfig struct {
+	// AllowOrigins is a comma-separated list of origins, or "*" (the default).
+	AllowOrigins string `keel:"cors.allow-origins"`
+	// AllowOriginsPattern is a regular expression matched against the whole
+	// Origin header, e.g. `https://([a-z0-9-]+\.)?example\.com`.
+	AllowOriginsPattern string `keel:"cors.allow-origins-pattern"`
+	// AllowOriginsFunc decides dynamically; it is combined with the two above.
+	AllowOriginsFunc func(origin string) bool
+	// AllowCredentials requires explicit origins: it cannot be used with "*".
+	AllowCredentials bool   `keel:"cors.allow-credentials"`
+	AllowHeaders     string `keel:"cors.allow-headers"`
+	ExposeHeaders    string `keel:"cors.expose-headers"`
+	MaxAge           int    `keel:"cors.max-age"`
+	// Disabled skips the middleware, e.g. when a gateway already answers CORS.
+	Disabled bool `keel:"cors.disabled"`
 }
 
 type DocsConfig struct {

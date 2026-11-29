@@ -67,6 +67,18 @@ func (l *Logger) caller() (string, int) {
 
 // log writes a formatted log message at the specified level with file and line information.
 func (l *Logger) log(level LogLevel, fileName string, line int, format string, args ...interface{}) {
+	if level == errorLevel {
+		logGolang.Fatalln(l.render(level, fileName, line, format, args...))
+	}
+	l.write(level, fileName, line, format, args...)
+}
+
+// write prints one entry to the logger's writer.
+func (l *Logger) write(level LogLevel, fileName string, line int, format string, args ...interface{}) {
+	fmt.Fprintln(l.writer, l.render(level, fileName, line, format, args...))
+}
+
+func (l *Logger) render(level LogLevel, fileName string, line int, format string, args ...interface{}) string {
 	message := fmt.Sprintf(format, args...)
 
 	if l.format == LogFormatJSON {
@@ -78,19 +90,11 @@ func (l *Logger) log(level LogLevel, fileName string, line int, format string, a
 			"msg":   message,
 		}
 		b, _ := json.Marshal(entry)
-		if level == errorLevel {
-			logGolang.Fatalln(string(b))
-		}
-		fmt.Fprintln(l.writer, string(b))
-		return
+		return string(b)
 	}
 
 	timeStamp := time.Now().Format("2006-01-02 15:04:05")
-	logLine := fmt.Sprintf("[KEEL] [%s] [%s] [%s:%d] %s", timeStamp, level, fileName, line, message)
-	if level == errorLevel {
-		logGolang.Fatalln(logLine)
-	}
-	fmt.Fprintln(l.writer, logLine)
+	return fmt.Sprintf("[KEEL] [%s] [%s] [%s:%d] %s", timeStamp, level, fileName, line, message)
 }
 
 // Info logs an informational message.
@@ -106,9 +110,17 @@ func (l *Logger) Warn(format string, args ...interface{}) {
 }
 
 // Error logs an error message and exits the application.
+// Use it only for unrecoverable startup failures; see ErrorNoExit.
 func (l *Logger) Error(format string, args ...interface{}) {
 	f, line := l.caller()
 	l.log(errorLevel, f, line, format, args...)
+}
+
+// ErrorNoExit logs at ERROR level and keeps the process running: for failures
+// at request time, such as a 5xx response.
+func (l *Logger) ErrorNoExit(format string, args ...interface{}) {
+	f, line := l.caller()
+	l.write(errorLevel, f, line, format, args...)
 }
 
 // Debug logs a debug message. Disabled in production.
