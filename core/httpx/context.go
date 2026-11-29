@@ -18,24 +18,40 @@ func WrapHandler(h func(*Ctx) error) fiber.Handler {
 	}
 }
 
+// RequestError is the error ParseBody returns when the body cannot be used.
+// The App error handler renders it as JSON, including the per-field Errors of
+// a validation failure. It unwraps to the matching *fiber.Error, so a plain
+// Fiber error handler still answers with the right status code.
+type RequestError struct {
+	StatusCode int
+	Code       string
+	Message    string
+	Errors     []validation.FieldError
+}
+
+func (e *RequestError) Error() string { return e.Message }
+
+func (e *RequestError) Unwrap() error { return fiber.NewError(e.StatusCode, e.Message) }
+
 // ParseBody parses and validates the request body.
-// Returns 400 if JSON is invalid, 422 if validation fails.
+// It returns a *RequestError: 400 if the body is not valid JSON, 422 with the
+// per-field errors if validation fails.
 func (c *Ctx) ParseBody(dst any) error {
 	if err := c.Ctx.BodyParser(dst); err != nil {
-		c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"status_code": 400,
-			"message":     "invalid request body",
-		})
-		return fiber.ErrBadRequest
+		return &RequestError{
+			StatusCode: fiber.StatusBadRequest,
+			Code:       "BAD_REQUEST",
+			Message:    "invalid request body",
+		}
 	}
 
 	if errs := validation.Validate(dst); len(errs) > 0 {
-		c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-			"status_code": 422,
-			"message":     "validation error",
-			"errors":      errs,
-		})
-		return fiber.ErrUnprocessableEntity
+		return &RequestError{
+			StatusCode: fiber.StatusUnprocessableEntity,
+			Code:       "VALIDATION_ERROR",
+			Message:    "validation error",
+			Errors:     errs,
+		}
 	}
 
 	return nil

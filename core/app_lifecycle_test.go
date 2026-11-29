@@ -2,9 +2,11 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -108,7 +110,7 @@ func TestResolveListenPortWhenBusy(t *testing.T) {
 	app := New(KConfig{
 		DisableHealth: true,
 		Port:          busyPort,
-		Env:           "production",
+		Env:           "development",
 	})
 
 	if err := app.resolveListenPort(); err != nil {
@@ -143,4 +145,22 @@ func TestFirstAvailablePort(t *testing.T) {
 			t.Fatal("expected error when no port is available in scan window")
 		}
 	})
+}
+
+func TestResolveListenPort_ProductionDoesNotSwitch(t *testing.T) {
+	ln, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	busy := ln.Addr().(*net.TCPAddr).Port
+
+	app := New(KConfig{Port: busy, Env: "production", DisableHealth: true})
+	err = app.resolveListenPort()
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("port %d is already in use", busy)) {
+		t.Fatalf("expected an error for the busy port in production, got %v (port now %d)", err, app.config.Port)
+	}
+	if app.config.Port != busy {
+		t.Fatalf("production switched port %d -> %d", busy, app.config.Port)
+	}
 }

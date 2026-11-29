@@ -20,6 +20,10 @@ type App struct {
 	tracer           contracts.Tracer
 	translator       contracts.Translator
 	healthCheckers   []contracts.HealthChecker
+	// groupScope is the group whose Use call is running. Modules register on
+	// *App, so while it is set RegisterController and Group apply its prefix
+	// and middlewares.
+	groupScope *Group
 }
 
 // Logger returns the configured logger instance.

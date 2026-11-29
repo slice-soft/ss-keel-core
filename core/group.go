@@ -14,7 +14,13 @@ type Group struct {
 }
 
 // Group creates a new route group with the given prefix and optional middlewares.
+// A group created inside a module mounted with Group.Use nests under that group:
+// it inherits its prefix and runs its middlewares first.
 func (a *App) Group(prefix string, middlewares ...fiber.Handler) *Group {
+	if parent := a.groupScope; parent != nil {
+		prefix = parent.prefix + prefix
+		middlewares = append(append([]fiber.Handler{}, parent.middlewares...), middlewares...)
+	}
 	return &Group{prefix: prefix, middlewares: middlewares, app: a}
 }
 
@@ -22,15 +28,16 @@ func (a *App) Group(prefix string, middlewares ...fiber.Handler) *Group {
 // prepending the group middlewares before each route's own middlewares.
 func (g *Group) RegisterController(c contracts.Controller[httpx.Route]) {
 	for _, route := range c.Routes() {
-		prefixed := route.WithPathPrefix(g.prefix).PrependMiddlewares(g.middlewares...)
-		g.app.routes = append(g.app.routes, prefixed)
-		handlers := append(append([]fiber.Handler{}, prefixed.Middlewares()...), httpx.WrapHandler(prefixed.Handler()))
-		g.app.fiber.Add(prefixed.Method(), prefixed.Path(), handlers...)
-		g.app.logger.Debug("Route registered: [%s] %s", prefixed.Method(), prefixed.Path())
+		g.app.addRoute(route.WithPathPrefix(g.prefix).PrependMiddlewares(g.middlewares...))
 	}
 }
 
-// Use registers a module under the group.
+// Use registers a module under the group: every controller the module
+// registers gets the group prefix, and the group middlewares run before the
+// route's own.
 func (g *Group) Use(m contracts.Module[*App]) {
+	previous := g.app.groupScope
+	g.app.groupScope = g
+	defer func() { g.app.groupScope = previous }()
 	m.Register(g.app)
 }

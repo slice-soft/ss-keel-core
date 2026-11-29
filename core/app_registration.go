@@ -14,13 +14,23 @@ func (a *App) Use(m contracts.Module[*App]) {
 }
 
 // RegisterController registers all routes from a controller into the app.
+// Inside a module mounted with Group.Use, the routes get that group's prefix
+// and middlewares.
 func (a *App) RegisterController(c contracts.Controller[httpx.Route]) {
-	for _, route := range c.Routes() {
-		a.routes = append(a.routes, route)
-		handlers := append(append([]fiber.Handler{}, route.Middlewares()...), httpx.WrapHandler(route.Handler()))
-		a.fiber.Add(route.Method(), route.Path(), handlers...)
-		a.logger.Debug("Route registered: [%s] %s", route.Method(), route.Path())
+	if a.groupScope != nil {
+		a.groupScope.RegisterController(c)
+		return
 	}
+	for _, route := range c.Routes() {
+		a.addRoute(route)
+	}
+}
+
+func (a *App) addRoute(route httpx.Route) {
+	a.routes = append(a.routes, route)
+	handlers := append(append([]fiber.Handler{}, route.Middlewares()...), httpx.WrapHandler(route.Handler()))
+	a.fiber.Add(route.Method(), route.Path(), handlers...)
+	a.logger.Debug("Route registered: [%s] %s", route.Method(), route.Path())
 }
 
 // OnShutdown registers a hook that is called during graceful shutdown.
