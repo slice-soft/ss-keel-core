@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/slice-soft/ss-keel-core/compare/v0.12.0...v0.13.0) (2026-11-29)
+
+
+### Features
+
+* group modules get prefix and guards, error bodies keep detail, configurable CORS ([#41](https://github.com/slice-soft/ss-keel-core/issues/41)) ([11cbf50](https://github.com/slice-soft/ss-keel-core/commit/11cbf5007218748ee04f447d3410783ac80b1f3e))
+
 ## [0.12.0](https://github.com/slice-soft/ss-keel-core/compare/v0.11.0...v0.12.0) (2026-05-06)
 
 
