@@ -9,7 +9,7 @@ This document covers only what is specific to this repository.
 
 ## Requirements
 
-- Go 1.25+
+- Go 1.26+
 - Git
 
 ## Setup
