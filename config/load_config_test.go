@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 type propertyConfig struct {
 	AppName string  `keel:"app.name"`
@@ -154,5 +157,24 @@ func TestIsDevAndIsProd(t *testing.T) {
 	}
 	if !IsProd() {
 		t.Fatal("IsProd() should be true for APP_ENV=production")
+	}
+}
+
+func TestLoadConfig_Durations(t *testing.T) {
+	type cfg struct {
+		Read  time.Duration `keel:"server.read-timeout"`
+		Empty time.Duration `keel:"server.idle-timeout"`
+	}
+	values := map[string]string{"server.read-timeout": "1m30s", "server.idle-timeout": ""}
+	got, err := loadConfigWithLookup[cfg](func(k string) (string, bool) { v, ok := values[k]; return v, ok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Read != 90*time.Second || got.Empty != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	values["server.read-timeout"] = "30"
+	if _, err := loadConfigWithLookup[cfg](func(k string) (string, bool) { v, ok := values[k]; return v, ok }); err == nil {
+		t.Fatal("a bare number must be rejected: unit is ambiguous")
 	}
 }

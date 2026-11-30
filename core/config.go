@@ -1,5 +1,7 @@
 package core
 
+import "time"
+
 type KConfig struct {
 	DisableHealth bool
 	Port          int    `keel:"server.port,required"`
@@ -7,6 +9,43 @@ type KConfig struct {
 	Env           string `keel:"app.env,required"`
 	Docs          DocsConfig
 	CORS          CORSConfig
+	Server        ServerConfig
+}
+
+// ServerConfig tunes the HTTP server.
+type ServerConfig struct {
+	// ReadTimeout bounds reading a whole request, headers and body. A client
+	// that sends slowly (slowloris) is cut off. Zero uses 30s; negative disables.
+	ReadTimeout time.Duration `keel:"server.read-timeout"`
+	// WriteTimeout bounds writing a response. Zero or negative disables it, the
+	// default: it would cut SSE streams and large downloads.
+	WriteTimeout time.Duration `keel:"server.write-timeout"`
+	// IdleTimeout closes keep-alive connections idle this long. Zero uses 120s;
+	// negative disables.
+	IdleTimeout time.Duration `keel:"server.idle-timeout"`
+
+	// ProxyHeader names the header a reverse proxy sets with the client IP,
+	// e.g. X-Forwarded-For or X-Real-IP. Empty: the client IP is the peer address.
+	ProxyHeader string `keel:"server.proxy-header"`
+	// TrustedProxies lists the proxies allowed to set ProxyHeader: IPs, CIDRs,
+	// or "private" (loopback, RFC 1918, CGNAT 100.64/10, IPv6 ULA). Required
+	// with ProxyHeader: a header from anyone else is ignored.
+	TrustedProxies string `keel:"server.trusted-proxies"`
+}
+
+const (
+	defaultReadTimeout = 30 * time.Second
+	defaultIdleTimeout = 120 * time.Second
+)
+
+func timeoutOr(d, def time.Duration) time.Duration {
+	switch {
+	case d < 0:
+		return 0
+	case d == 0:
+		return def
+	}
+	return d
 }
 
 // CORSConfig configures the CORS middleware every App mounts. The zero value

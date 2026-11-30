@@ -10,9 +10,9 @@ import (
 
 // KeelTOML represents the structure of a keel.toml file.
 type KeelTOML struct {
-	Keel   KeelMeta    `toml:"keel"`
+	Keel   KeelMeta     `toml:"keel"`
 	Addons []AddonEntry `toml:"addons"`
-	Env    []EnvDecl   `toml:"env"`
+	Env    []EnvDecl    `toml:"env"`
 }
 
 // KeelMeta holds top-level keel metadata.
