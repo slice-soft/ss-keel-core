@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/slice-soft/ss-keel-core/compare/v0.15.0...v0.16.0) (2026-11-30)
+
+
+### Features
+
+* require Go 1.26 ([#47](https://github.com/slice-soft/ss-keel-core/issues/47)) ([d673e20](https://github.com/slice-soft/ss-keel-core/commit/d673e20a162d2b0c6d7080b82939bfb28cf79d46))
+
 ## [0.15.0](https://github.com/slice-soft/ss-keel-core/compare/v0.14.0...v0.15.0) (2026-11-30)
 
 
