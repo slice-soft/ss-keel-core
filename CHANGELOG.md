@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/slice-soft/ss-keel-core/compare/v0.13.0...v0.14.0) (2026-11-30)
+
+
+### Features
+
+* server timeouts and trusted reverse proxies ([#43](https://github.com/slice-soft/ss-keel-core/issues/43)) ([6a0dbc6](https://github.com/slice-soft/ss-keel-core/commit/6a0dbc6ba36eab571c94679663fb74be82015e46))
+
 ## [0.13.0](https://github.com/slice-soft/ss-keel-core/compare/v0.12.0...v0.13.0) (2026-11-29)
 
 
