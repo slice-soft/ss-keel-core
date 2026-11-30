@@ -38,6 +38,7 @@ func (a *App) buildFiber() *fiber.App {
 	cfg := fiber.Config{
 		DisableStartupMessage: true,
 		ErrorHandler:          a.errorHandler(),
+		Immutable:             !server.ZeroCopy,
 		ReadTimeout:           timeoutOr(server.ReadTimeout, defaultReadTimeout),
 		WriteTimeout:          timeoutOr(server.WriteTimeout, 0),
 		IdleTimeout:           timeoutOr(server.IdleTimeout, defaultIdleTimeout),

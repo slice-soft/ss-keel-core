@@ -24,6 +24,13 @@ type ServerConfig struct {
 	// negative disables.
 	IdleTimeout time.Duration `keel:"server.idle-timeout"`
 
+	// ZeroCopy lets Fiber return strings that point into its request buffers
+	// (fiber.Config.Immutable = false). Faster, but every value from the
+	// context — Path, Params, Get, Query, IP, Body — is valid only until the
+	// handler returns: keeping one (a goroutine, a cache, a trace exporter)
+	// reads another request's bytes later. Off by default.
+	ZeroCopy bool `keel:"server.zero-copy"`
+
 	// ProxyHeader names the header a reverse proxy sets with the client IP,
 	// e.g. X-Forwarded-For or X-Real-IP. Empty: the client IP is the peer address.
 	ProxyHeader string `keel:"server.proxy-header"`
