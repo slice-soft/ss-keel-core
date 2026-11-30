@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/slice-soft/ss-keel-core/compare/v0.14.0...v0.15.0) (2026-11-30)
+
+
+### Features
+
+* context values are copies by default (server.zero-copy opt-in) ([#45](https://github.com/slice-soft/ss-keel-core/issues/45)) ([bdfc753](https://github.com/slice-soft/ss-keel-core/commit/bdfc753184bb292977dd123e38009cc750dd9d22))
+
+
+### Bug Fixes
+
+* make context values immutable by default ([bdfc753](https://github.com/slice-soft/ss-keel-core/commit/bdfc753184bb292977dd123e38009cc750dd9d22))
+
 ## [0.14.0](https://github.com/slice-soft/ss-keel-core/compare/v0.13.0...v0.14.0) (2026-11-30)
 
 
