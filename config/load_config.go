@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // LoadConfig reads application.properties and environment variables to populate
@@ -126,8 +127,22 @@ func IsProd() bool {
 	return ok && env == "production"
 }
 
+var durationType = reflect.TypeOf(time.Duration(0))
+
 // setField converts the raw string s into the appropriate Go type and assigns it to v.
 func setField(v reflect.Value, s string) error {
+	if v.Type() == durationType {
+		// "30s", "2m", "1h30m". Empty leaves the zero value (the default).
+		if strings.TrimSpace(s) == "" {
+			return nil
+		}
+		d, err := time.ParseDuration(strings.TrimSpace(s))
+		if err != nil {
+			return fmt.Errorf("expected duration like 30s or 2m, got %q", s)
+		}
+		v.SetInt(int64(d))
+		return nil
+	}
 	switch v.Kind() {
 	case reflect.String:
 		v.SetString(s)

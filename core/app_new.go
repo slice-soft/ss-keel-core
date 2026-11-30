@@ -34,11 +34,20 @@ func New(cfg KConfig) *App {
 }
 
 func (a *App) buildFiber() *fiber.App {
-	f := fiber.New(fiber.Config{
+	server := a.config.Server
+	cfg := fiber.Config{
 		DisableStartupMessage: true,
 		ErrorHandler:          a.errorHandler(),
-	})
+		ReadTimeout:           timeoutOr(server.ReadTimeout, defaultReadTimeout),
+		WriteTimeout:          timeoutOr(server.WriteTimeout, 0),
+		IdleTimeout:           timeoutOr(server.IdleTimeout, defaultIdleTimeout),
+	}
+	forwardedFor := proxyConfig(server, &cfg)
+	f := fiber.New(cfg)
 
+	if forwardedFor != nil {
+		f.Use(forwardedFor)
+	}
 	f.Use(requestid.New())
 	f.Use(a.keelLogger())
 	f.Use(recover.New())
