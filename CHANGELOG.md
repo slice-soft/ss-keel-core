@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.0](https://github.com/slice-soft/ss-keel-core/compare/v0.16.0...v0.17.0) (2026-12-05)
+
+
+### Features
+
+* **contracts:** mail contracts for ss-keel-mail (template, batch, scheduled) ([#49](https://github.com/slice-soft/ss-keel-core/issues/49)) ([967ad78](https://github.com/slice-soft/ss-keel-core/commit/967ad78bcacdf476356909c955f27045152564d9))
+* **contracts:** template, batch and scheduled mailers; Send returns SendResult ([967ad78](https://github.com/slice-soft/ss-keel-core/commit/967ad78bcacdf476356909c955f27045152564d9))
+
 ## [0.16.0](https://github.com/slice-soft/ss-keel-core/compare/v0.15.0...v0.16.0) (2026-11-30)
 
 
