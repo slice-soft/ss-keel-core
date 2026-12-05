@@ -39,7 +39,22 @@ func (storageMock) Stat(_ context.Context, _ string) (*StorageObject, error) {
 
 type mailerMock struct{}
 
-func (mailerMock) Send(_ context.Context, _ Mail) error { return nil }
+func (mailerMock) Send(_ context.Context, _ Mail) (SendResult, error) {
+	return SendResult{ID: "m1"}, nil
+}
+func (mailerMock) SendTemplate(_ context.Context, _ TemplateMail) (SendResult, error) {
+	return SendResult{ID: "m2"}, nil
+}
+func (mailerMock) SendBatch(_ context.Context, mails []Mail) ([]SendResult, error) {
+	return make([]SendResult, len(mails)), nil
+}
+func (mailerMock) Schedule(_ context.Context, _ Mail, _ time.Time) (SendResult, error) {
+	return SendResult{ID: "m3", ScheduleID: "b1"}, nil
+}
+func (mailerMock) ScheduleTemplate(_ context.Context, _ TemplateMail, _ time.Time) (SendResult, error) {
+	return SendResult{ID: "m4", ScheduleID: "b2"}, nil
+}
+func (mailerMock) Cancel(_ context.Context, _ string) error { return nil }
 
 type publisherMock struct{}
 
@@ -61,26 +76,44 @@ func (s *schedulerMock) Start()                 { s.started = true }
 func (s *schedulerMock) Stop(_ context.Context) { s.stopped = true }
 
 var (
-	_ Guard      = guardMock{}
-	_ Cache      = cacheMock{}
-	_ Storage    = storageMock{}
-	_ Mailer     = mailerMock{}
-	_ Publisher  = publisherMock{}
-	_ Subscriber = subscriberMock{}
-	_ Scheduler  = (*schedulerMock)(nil)
+	_ Guard           = guardMock{}
+	_ Cache           = cacheMock{}
+	_ Storage         = storageMock{}
+	_ Mailer          = mailerMock{}
+	_ TemplateMailer  = mailerMock{}
+	_ BatchMailer     = mailerMock{}
+	_ ScheduledMailer = mailerMock{}
+	_ Publisher       = publisherMock{}
+	_ Subscriber      = subscriberMock{}
+	_ Scheduler       = (*schedulerMock)(nil)
 )
 
 func TestServiceContractDataStructures(t *testing.T) {
 	att := MailAttachment{Filename: "f.txt", ContentType: "text/plain", Data: []byte("x")}
 	mail := Mail{
 		From:        "a@example.com",
+		ReplyTo:     "support@example.com",
 		To:          []string{"b@example.com"},
 		Subject:     "hello",
 		TextBody:    "body",
 		Attachments: []MailAttachment{att},
+		Headers:     map[string]string{"X-Request-ID": "r1"},
+		Tags:        []string{"welcome"},
+		Metadata:    map[string]string{"user_id": "u1"},
 	}
-	if mail.Subject != "hello" || len(mail.Attachments) != 1 {
+	if mail.Subject != "hello" || len(mail.Attachments) != 1 || mail.ReplyTo == "" ||
+		mail.Headers["X-Request-ID"] != "r1" || mail.Tags[0] != "welcome" || mail.Metadata["user_id"] != "u1" {
 		t.Fatalf("unexpected Mail value: %+v", mail)
+	}
+
+	tmpl := TemplateMail{To: []string{"b@example.com"}, TemplateID: "d-123", Data: map[string]any{"name": "Ana"}}
+	if tmpl.TemplateID != "d-123" || tmpl.Data["name"] != "Ana" {
+		t.Fatalf("unexpected TemplateMail value: %+v", tmpl)
+	}
+
+	res := SendResult{ID: "m1", ScheduleID: "b1"}
+	if res.ID != "m1" || res.ScheduleID != "b1" {
+		t.Fatalf("unexpected SendResult value: %+v", res)
 	}
 
 	msg := Message{Topic: "users.created", Key: []byte("1"), Payload: []byte(`{"id":"1"}`)}
