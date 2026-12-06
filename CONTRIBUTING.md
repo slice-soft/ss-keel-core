@@ -37,4 +37,4 @@ go test ./... -cover
 
 ## Questions
 
-Open a [Discussion](https://github.com/slice-soft/ss-keel-core/discussions) instead of an issue for questions about the codebase or implementation approach.
+Ask in `#help` on the [SliceSoft Discord](https://discord.gg/JTTXyX5cEQ) instead of opening an issue for questions about the codebase or implementation approach.
