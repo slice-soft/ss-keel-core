@@ -2,8 +2,11 @@
 
 # Keel
 
-Keel is a Go framework for building REST APIs with modular 
-architecture, automatic OpenAPI, and built-in validation.
+**Real structure for Go APIs, no magic.**
+
+`ss-keel-core` is the library behind [Keel](https://github.com/slice-soft/keel):
+modules, routing, validation, OpenAPI docs, logging and app lifecycle, built on
+[Fiber](https://gofiber.io).
 
 [![CI](https://github.com/slice-soft/ss-keel-core/actions/workflows/ci.yml/badge.svg)](https://github.com/slice-soft/ss-keel-core/actions)
 [![Release](https://img.shields.io/github/v/release/slice-soft/ss-keel-core)](https://github.com/slice-soft/ss-keel-core/releases)
@@ -14,14 +17,12 @@ architecture, automatic OpenAPI, and built-in validation.
 ![Made in Colombia](https://img.shields.io/badge/Made%20in-Colombia-FCD116?labelColor=003893)
 [![Sponsor](https://img.shields.io/badge/Sponsor-SS--Keel-003893?logo=github-sponsors&logoColor=green)](https://github.com/sponsors/slice-soft)
 
-Current stable release: `v0.11.0` (2026-03-25)
-
 ## Philosophy
 Go is excellent at giving you the tools to build anything. Keel is opinionated about *how* to organize it.
 
 **Structure over flexibility** — a clear module → controller → service → repository pattern so any developer can navigate the codebase without a map.
 
-**Explicit over magic** — no decorators, no reflection tricks, no code generation. Everything is plain Go that you can read and understand.
+**Explicit over magic** — no decorators and no dependency injection container. Routes and dependencies are plain Go you can read. The CLI can generate a module for you, and that code is yours to change. Reflection is limited to loading configuration, validating input and building OpenAPI schemas.
 
 **Documentation as a first-class citizen** — OpenAPI is generated at runtime from your route definitions. If the route exists, the docs exist.
 
@@ -31,7 +32,8 @@ Go is excellent at giving you the tools to build anything. Keel is opinionated a
 
 ```bash
 keel new my-app
-cd my-app && go run ./cmd/
+cd my-app
+keel run dev
 ```
 
 Or install manually:
@@ -46,22 +48,35 @@ A minimal Keel application:
 package main
 
 import (
-    "github.com/slice-soft/ss-keel-core/core"
-    "github.com/slice-soft/ss-keel-core/httpx"
-    "github.com/slice-soft/ss-keel-core/logger"
+	"log"
+
+	"github.com/slice-soft/ss-keel-core/contracts"
+	"github.com/slice-soft/ss-keel-core/core"
+	"github.com/slice-soft/ss-keel-core/core/httpx"
 )
 
+type Greeting struct {
+	Message string `json:"message"`
+}
+
+func hello(c *httpx.Ctx) error {
+	return c.OK(Greeting{Message: "hello, keel"})
+}
+
 func main() {
-    app := core.New(core.Config{Name: "my-app", Port: 7331})
-    appLogger := logger.New(app.Config())
+	app := core.New(core.KConfig{ServiceName: "my-app", Port: 7331})
 
-    app.RegisterController(httpx.NewController("/api").
-        Add(httpx.GET("/hello", func(c *httpx.Ctx) error {
-            return c.OK(map[string]string{"message": "hello, keel"})
-        })),
-    )
+	app.RegisterController(contracts.ControllerFunc[httpx.Route](func() []httpx.Route {
+		return []httpx.Route{
+			httpx.GET("/hello", hello).
+				Describe("Say hello").
+				WithResponse(httpx.WithResponse[Greeting](200)),
+		}
+	}))
 
-    app.Start(appLogger)
+	if err := app.Listen(); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 
